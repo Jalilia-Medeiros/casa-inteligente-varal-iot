@@ -8,7 +8,8 @@ window.VARAL_CONFIG = {
   topics: {
     sensors: "casa/varal/sensores",
     command: "casa/varal/comando",
-    state: "casa/varal/estado"
+    state: "casa/varal/estado",
+    led: "casa/varal/led"
   },
   reconnectPeriod: 3000
 };

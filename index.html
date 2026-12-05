@@ -2,94 +2,201 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#123d2b">
-  <meta name="description" content="Dashboard Casa Inteligente — Varal IoT, projeto acadêmico do IFPA Campus Bragança.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10243e">
   <title>Casa Inteligente — Varal IoT</title>
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="config.js"></script>
-  <script src="app.js" defer></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="logo-mark">IFPA</div>
-        <div><strong>INFORMÁTICA 2025</strong><small>Campus Bragança</small></div>
+        <div class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 15.2 16 6l11 9.2v11.1a1.7 1.7 0 0 1-1.7 1.7H6.7A1.7 1.7 0 0 1 5 26.3Z"/><path d="M12 28V18h8v10M9 13.5h14M16 2.5v3"/></svg></div>
+        <div><strong>VARAL<span> IOT</span></strong><small>CASA INTELIGENTE</small></div>
       </div>
-      <div class="project-label">CASA INTELIGENTE</div>
-      <nav class="side-nav" aria-label="Navegação principal">
-        <button class="nav-link active" data-section="painel">▦ <span>Painel principal</span></button>
-        <button class="nav-link" data-section="controle">⌁ <span>Controle do varal</span></button>
-        <button class="nav-link" data-section="monitoramento">◷ <span>Monitoramento</span></button>
-        <button class="nav-link" data-section="historico">▤ <span>Histórico</span></button>
-        <button class="nav-link" data-section="configuracoes">⚙ <span>Configurações</span></button>
-        <button class="nav-link" data-section="sobre">ⓘ <span>Sobre o projeto</span></button>
+      <div class="workspace-label">PAINEL DO PROJETO</div>
+      <nav class="navigation">
+        <a class="nav-link active" href="#visao-geral"><span class="nav-icon">▦</span> Visão geral</a>
+        <a class="nav-link" href="#controle"><span class="nav-icon">⌁</span> Controle do varal</a>
+        <a class="nav-link" href="#sensores"><span class="nav-icon">◉</span> Sensores</a>
+        <a class="nav-link" href="#historico"><span class="nav-icon">▥</span> Histórico</a>
+        <a class="nav-link" href="#configuracoes"><span class="nav-icon">⚙</span> Configurações</a>
       </nav>
       <div class="sidebar-bottom">
-        <span class="status-dot"></span><span id="sideConnection">Modo demonstração</span>
+        <div class="device-mini">
+          <div class="device-mini-top"><span class="pulse-dot"></span><span id="sideConnection">Modo demonstração</span></div>
+          <strong>ESP32 · VARAL-01</strong>
+          <small>Monitoramento ambiental</small>
+        </div>
+        <div class="school-sign">PROJETO ACADÊMICO<br><b>IFPA · CAMPUS BRAGANÇA</b></div>
       </div>
     </aside>
 
     <main class="main-content">
       <header class="topbar">
-        <div class="mobile-brand"><div class="logo-mark small">IFPA</div><strong>INFORMÁTICA 2025</strong></div>
-        <div class="top-title"><span>INSTITUTO FEDERAL DO PARÁ · CAMPUS BRAGANÇA</span><h1>Casa Inteligente <em>— Varal IoT</em></h1></div>
-        <div class="top-actions"><span class="demo-pill" id="modeBadge">DEMONSTRAÇÃO</span><span class="avatar">IoT</span></div>
+        <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu">☰</button>
+        <div class="breadcrumb">Projetos <span>/</span> <b>Casa Inteligente</b></div>
+        <div class="topbar-right">
+          <span class="live-clock" id="clock">--:--:--</span>
+          <div class="connection-pill demo" id="connectionPill"><span class="status-dot"></span><span id="connectionText">Demonstração</span></div>
+          <button class="icon-button" id="openSettings" title="Abrir configurações">⚙</button>
+          <div class="avatar">VI</div>
+        </div>
       </header>
 
-      <section class="page-section active" id="painel">
-        <div class="section-heading"><div><p class="eyebrow">VISÃO GERAL</p><h2>Painel principal</h2><p class="muted">Acompanhe as condições do ambiente e o estado do varal.</p></div><span class="updated" id="lastUpdate">Aguardando atualização</span></div>
-        <div class="metric-grid">
-          <article class="metric-card"><div class="metric-top"><span>Temperatura</span><span class="metric-icon orange">☀</span></div><div class="metric-value"><strong id="temperature">28,4</strong><small>°C</small></div><p class="muted">Sensor ambiental</p></article>
-          <article class="metric-card"><div class="metric-top"><span>Umidade do ar</span><span class="metric-icon blue">≈</span></div><div class="metric-value"><strong id="humidity">72</strong><small>%</small></div><p class="muted">Umidade relativa</p></article>
-          <article class="metric-card"><div class="metric-top"><span>Detecção de chuva</span><span class="metric-icon rain">☂</span></div><div class="metric-value"><strong class="state-text" id="rainState">Sem chuva</strong></div><p class="muted">Sensor de chuva</p></article>
-          <article class="metric-card"><div class="metric-top"><span>Estado do varal</span><span class="metric-icon green">⌁</span></div><div class="metric-value"><strong class="state-text" id="clotheslineState">Estendido</strong></div><p class="muted">Posição informada pelo sistema</p></article>
-        </div>
-        <div class="content-grid">
-          <article class="panel status-panel"><div class="panel-heading"><div><p class="eyebrow">DISPOSITIVO</p><h3>Status da conexão</h3></div><span class="connection-badge" id="connectionBadge">Demonstração</span></div><div class="device-row"><div class="device-icon">⌁</div><div><strong>ESP32 — Varal IoT</strong><p class="muted" id="connectionDetail">Dados simulados localmente. Nenhum hardware conectado.</p></div></div><div class="divider"></div><div class="inline-info"><span>Modo de operação</span><strong id="modeValue">Automático</strong></div><div class="inline-info"><span>Última mensagem</span><strong id="messageTime">—</strong></div></article>
-          <article class="panel clothesline-panel"><div class="panel-heading"><div><p class="eyebrow">VISUALIZAÇÃO</p><h3>Posição do varal</h3></div><span class="tiny-tag" id="positionTag">ESTENDIDO</span></div><div class="scene"><div class="sun">☀</div><div class="cloud">☁</div><div class="line-roof"></div><div class="clothesline" id="lineVisual"><i></i><i></i><i></i></div><div class="ground"></div><div class="scene-caption" id="sceneCaption">Varal estendido</div></div><p class="muted small-note">Representação ilustrativa da posição informada pelo dispositivo.</p></article>
-        </div>
-        <div class="quick-actions"><div><p class="eyebrow">ATALHOS</p><h3>Controle rápido</h3></div><button class="btn secondary" data-command="extend">↗ Estender varal</button><button class="btn primary" data-command="retract">↙ Recolher varal</button></div>
-      </section>
+      <div class="content-wrap">
+        <section class="welcome-row" id="visao-geral">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> LABORATÓRIO DE INTERNET DAS COISAS</div>
+            <h1>Casa Inteligente <span>— Varal IoT</span></h1>
+            <p class="subtitle">Acompanhe o ambiente e automatize o cuidado com suas roupas.</p>
+          </div>
+          <div class="updated-box"><span class="update-icon">↻</span><div><small>ÚLTIMA ATUALIZAÇÃO</small><strong id="lastUpdate">Agora mesmo</strong></div></div>
+        </section>
 
-      <section class="page-section" id="controle">
-        <div class="section-heading"><div><p class="eyebrow">ACIONAMENTO</p><h2>Controle do varal</h2><p class="muted">Escolha o modo de operação e envie comandos ao sistema.</p></div></div>
-        <div class="content-grid control-grid">
-          <article class="panel"><p class="eyebrow">MODO DE OPERAÇÃO</p><h3>Como deseja controlar?</h3><div class="mode-switch"><button id="autoMode" class="mode-option selected">Automático</button><button id="manualMode" class="mode-option">Manual</button></div><p class="muted" id="modeDescription">O sistema toma decisões com base na leitura do sensor de chuva.</p><div class="divider"></div><h3>Comandos manuais</h3><div class="control-buttons"><button class="btn primary large" data-command="retract">↓ Recolher varal</button><button class="btn secondary large" data-command="extend">↑ Estender varal</button></div><p class="hint">Os comandos manuais ficam disponíveis quando o modo manual está selecionado.</p><div class="feedback" id="commandFeedback" role="status">Nenhum comando enviado nesta sessão.</div></article>
-          <article class="panel"><p class="eyebrow">ESTADO ATUAL</p><h3>Posição do varal</h3><div class="big-position" id="bigPosition">Estendido</div><div class="position-track"><div id="positionFill"></div></div><div class="inline-info"><span>Última alteração</span><strong id="positionChanged">—</strong></div><div class="inline-info"><span>Automação por chuva</span><strong id="automationState">Ativa</strong></div></article>
-        </div>
-      </section>
+        <section class="alert-banner" id="demoBanner">
+          <div class="alert-symbol">ⓘ</div>
+          <div><strong>Modo demonstração ativo</strong><p>Os valores exibidos são simulados. Configure o broker MQTT para conectar ao ESP32.</p></div>
+          <button class="text-button" id="bannerSettings">Configurar conexão <span>→</span></button>
+        </section>
 
-      <section class="page-section" id="monitoramento">
-        <div class="section-heading"><div><p class="eyebrow">DADOS AMBIENTAIS</p><h2>Monitoramento</h2><p class="muted">Visualização das leituras recentes dos sensores.</p></div></div>
-        <div class="chart-grid"><article class="panel chart-panel"><div class="panel-heading"><div><h3>Temperatura</h3><p class="muted">Últimas leituras · °C</p></div><span class="chart-number" id="chartTempValue">28,4 °C</span></div><canvas id="temperatureChart" aria-label="Gráfico de temperatura"></canvas></article><article class="panel chart-panel"><div class="panel-heading"><div><h3>Umidade do ar</h3><p class="muted">Últimas leituras · %</p></div><span class="chart-number" id="chartHumidityValue">72%</span></div><canvas id="humidityChart" aria-label="Gráfico de umidade"></canvas></article></div>
-        <article class="panel sensor-table"><div class="panel-heading"><h3>Leituras dos sensores</h3><span class="tiny-tag">ATUALIZAÇÃO DINÂMICA</span></div><div class="inline-info"><span>Temperatura</span><strong id="sensorTemp">28,4 °C</strong></div><div class="inline-info"><span>Umidade</span><strong id="sensorHumidity">72%</strong></div><div class="inline-info"><span>Chuva</span><strong id="sensorRain">Não detectada</strong></div></article>
-      </section>
+        <section class="section-block">
+          <div class="section-heading"><div><h2>Visão geral</h2><p>Resumo das condições atuais do sistema</p></div><span class="section-tag"><span class="tiny-green-dot"></span> SISTEMA MONITORADO</span></div>
+          <div class="overview-grid">
+            <article class="metric-card">
+              <div class="metric-top"><div class="metric-icon temp-icon">♨</div><span class="metric-label">TEMPERATURA</span><span class="metric-menu">•••</span></div>
+              <div class="metric-value"><strong id="temperature">27,4</strong><span>°C</span></div>
+              <div class="metric-foot"><span class="trend neutral">↗ <b id="tempTrend">0,3°C</b></span><span>Sensor DHT22</span></div>
+              <div class="metric-accent temp-accent"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-top"><div class="metric-icon humidity-icon">◌</div><span class="metric-label">UMIDADE DO AR</span><span class="metric-menu">•••</span></div>
+              <div class="metric-value"><strong id="humidity">68</strong><span>%</span></div>
+              <div class="metric-foot"><span class="trend cool">● <b>Ar ambiente</b></span><span>Sensor DHT22</span></div>
+              <div class="metric-accent humidity-accent"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-top"><div class="metric-icon rain-icon">☂</div><span class="metric-label">DETECÇÃO DE CHUVA</span><span class="metric-menu">•••</span></div>
+              <div class="metric-value state-value" id="rainOverview">Sem chuva</div>
+              <div class="metric-foot"><span class="state-indicator safe" id="rainIndicator"></span><span id="rainDescription">Ambiente sem chuva</span></div>
+              <div class="metric-accent rain-accent"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-top"><div class="metric-icon clothes-icon">⌁</div><span class="metric-label">ESTADO DO VARAL</span><span class="metric-menu">•••</span></div>
+              <div class="metric-value state-value" id="clothesOverview">Estendido</div>
+              <div class="metric-foot"><span class="state-indicator safe" id="clothesIndicator"></span><span id="positionDescription">Roupas expostas</span></div>
+              <div class="metric-accent clothes-accent"></div>
+            </article>
+          </div>
+        </section>
 
-      <section class="page-section" id="historico">
-        <div class="section-heading"><div><p class="eyebrow">REGISTROS DO SISTEMA</p><h2>Histórico de atividades</h2><p class="muted">Eventos e comandos registrados nesta sessão.</p></div><button class="btn secondary" id="clearHistory">Limpar histórico</button></div>
-        <article class="panel"><div class="history-list" id="historyList"><p class="muted">Nenhuma atividade registrada.</p></div></article>
-      </section>
+        <section class="section-block" id="controle">
+          <div class="section-heading"><div><h2>Controle do varal</h2><p>Acione o mecanismo e acompanhe sua posição</p></div><span class="section-tag">DISPOSITIVO PRINCIPAL</span></div>
+          <div class="control-grid">
+            <article class="panel control-panel">
+              <div class="panel-title-row"><div><h3>Acionamento manual</h3><p>Envie comandos ao motor do varal</p></div><div class="motor-icon">↔</div></div>
+              <div class="clothes-visual" id="clothesVisual">
+                <div class="sun-orbit">☼</div><div class="line line-one"></div><div class="line line-two"></div>
+                <div class="hanger hanger-one">♧</div><div class="hanger hanger-two">♧</div><div class="hanger hanger-three">♧</div>
+                <div class="visual-ground"></div>
+                <span class="visual-caption" id="visualCaption">VARAL ESTENDIDO</span>
+              </div>
+              <div class="position-row"><div><small>POSIÇÃO ATUAL</small><strong id="positionText">Estendido</strong></div><div class="position-track"><span id="positionProgress"></span></div><span class="position-percent" id="positionPercent">100%</span></div>
+              <div class="action-buttons">
+                <button class="action-btn retract" id="retractBtn"><span>↙</span> RECOLHER VARAL</button>
+                <button class="action-btn extend" id="extendBtn"><span>↗</span> ESTENDER VARAL</button>
+              </div>
+              <div class="command-feedback" id="commandFeedback"><span class="feedback-check">✓</span> Sistema pronto para receber comandos.</div>
+            </article>
+            <article class="panel automation-panel">
+              <div class="panel-title-row"><div><h3>Modo de operação</h3><p>Defina como o varal deve funcionar</p></div><div class="automation-icon">✳</div></div>
+              <div class="mode-switch-card">
+                <div><strong>Automação inteligente</strong><small>O sistema reage à detecção de chuva</small></div>
+                <label class="switch"><input type="checkbox" id="autoMode" checked><span class="slider"></span></label>
+              </div>
+              <div class="mode-options">
+                <div class="mode-option selected" id="autoOption"><span class="mode-option-icon">✳</span><div><b>Automático</b><small>Recolhe ao detectar chuva</small></div><span class="radio-mark"></span></div>
+                <div class="mode-option" id="manualOption"><span class="mode-option-icon">⌁</span><div><b>Manual</b><small>Você controla os movimentos</small></div><span class="radio-mark"></span></div>
+              </div>
+              <div class="automation-rule"><span class="rule-icon">☂</span><div><b>Regra de proteção</b><p>Quando a chuva for detectada, o varal recebe um comando para recolher automaticamente.</p></div></div>
+              <div class="automation-status"><span class="tiny-green-dot" id="automationDot"></span><span id="automationStatus">Automação habilitada</span></div>
+            </article>
+          </div>
+        </section>
 
-      <section class="page-section" id="configuracoes">
-        <div class="section-heading"><div><p class="eyebrow">INTEGRAÇÃO</p><h2>Configurações</h2><p class="muted">Configure o broker MQTT para conectar o dashboard ao ESP32.</p></div></div>
-        <div class="content-grid"><article class="panel config-panel"><h3>Conexão MQTT via WebSocket</h3><p class="muted">Use um broker que ofereça WebSocket seguro (WSS) para funcionar no GitHub Pages por HTTPS.</p><label>Endereço do broker<input id="brokerUrl" type="url" placeholder="wss://broker.exemplo:8084/mqtt"></label><label>Usuário (opcional)<input id="mqttUser" type="text" autocomplete="off"></label><label>Senha (opcional)<input id="mqttPassword" type="password" autocomplete="new-password"></label><div class="config-actions"><button class="btn primary" id="connectMqtt">Conectar MQTT</button><button class="btn secondary" id="disconnectMqtt">Desconectar</button></div><p class="muted small-note" id="mqttFeedback">A conexão real está desativada até que os dados do broker sejam configurados.</p></article>
-        <article class="panel config-panel"><h3>Tópicos MQTT</h3><label>Tópico de sensores<input id="sensorTopic" value="casa/varal/sensores"></label><label>Tópico de comandos<input id="commandTopic" value="casa/varal/comando"></label><label>Tópico de estado<input id="stateTopic" value="casa/varal/estado"></label><div class="divider"></div><h3>Automação</h3><label class="check-row"><input type="checkbox" id="rainAutomation" checked> Recolher automaticamente ao detectar chuva</label><label class="check-row"><input type="checkbox" id="extendAutomation"> Estender automaticamente quando não houver chuva</label><p class="hint">O firmware do ESP32 deve implementar e validar essas regras. O navegador envia comandos e exibe o estado recebido.</p></article></div>
-      </section>
+        <section class="section-block" id="sensores">
+          <div class="section-heading"><div><h2>Monitoramento dos sensores</h2><p>Leituras individuais dos dispositivos conectados</p></div><span class="section-tag">TELEMETRIA EM TEMPO REAL</span></div>
+          <div class="sensor-grid">
+            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon temp-icon">♨</div><span class="sensor-status"><i></i> ATIVO</span></div><h3>DHT22</h3><p>Temperatura do ambiente</p><div class="sensor-reading"><strong id="sensorTemp">27,4</strong><span>°C</span></div><div class="sensor-bar"><span id="tempBar"></span></div><small>Faixa de leitura: -40°C a 80°C</small></article>
+            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon humidity-icon">◌</div><span class="sensor-status"><i></i> ATIVO</span></div><h3>DHT22</h3><p>Umidade relativa do ar</p><div class="sensor-reading"><strong id="sensorHumidity">68</strong><span>%</span></div><div class="sensor-bar blue-bar"><span id="humidityBar"></span></div><small>Faixa de leitura: 0% a 100%</small></article>
+            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon rain-icon">☂</div><span class="sensor-status" id="rainSensorStatus"><i></i> ATIVO</span></div><h3>Sensor de chuva</h3><p>Detecção de precipitação</p><div class="sensor-reading sensor-state" id="sensorRain">Sem chuva</div><div class="sensor-state-line"><span class="state-indicator safe" id="sensorRainDot"></span><span id="sensorRainText">Superfície seca</span></div><small>Entrada digital / analógica</small></article>
+            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon clothes-icon">⌁</div><span class="sensor-status"><i></i> ATIVO</span></div><h3>Motor do varal</h3><p>Posição do mecanismo</p><div class="sensor-reading sensor-state" id="sensorClothes">Estendido</div><div class="sensor-state-line"><span class="state-indicator safe" id="sensorClothesDot"></span><span id="sensorClothesText">Fim de curso identificado</span></div><small>Atuador controlado pelo ESP32</small></article>
+          </div>
+        </section>
 
-      <section class="page-section" id="sobre">
-        <div class="section-heading"><div><p class="eyebrow">INFORMAÇÕES</p><h2>Sobre o projeto</h2><p class="muted">Tecnologia aplicada à praticidade e ao cotidiano.</p></div></div>
-        <article class="panel about-hero"><div class="about-symbol">⌂</div><div><p class="eyebrow">PROJETO ACADÊMICO · INTERNET DAS COISAS</p><h3>Casa Inteligente — Varal IoT</h3><p>Uma proposta de automação residencial que utiliza sensores ambientais e um microcontrolador para monitorar as condições climáticas e auxiliar no recolhimento e na extensão de um varal.</p></div></article>
-        <div class="content-grid about-grid"><article class="panel"><h3>Objetivo</h3><p class="muted">Desenvolver uma solução de baixo custo que monitore temperatura, umidade e chuva, permitindo acompanhar e controlar um varal automatizado por meio de uma interface web.</p></article><article class="panel"><h3>Tecnologias utilizadas</h3><div class="tech-tags"><span>HTML5</span><span>CSS3</span><span>JavaScript</span><span>ESP32</span><span>MQTT</span><span>WebSocket</span><span>Chart.js</span></div></article><article class="panel"><h3>Equipe</h3><p class="muted">Integrantes: <strong>Adicionar nomes do grupo</strong></p><p class="muted">Professor(a) orientador(a): <strong>Adicionar nome</strong></p></article><article class="panel"><h3>Repositório e documentação</h3><p class="muted">Adicione aqui o endereço do repositório GitHub ou da documentação técnica.</p><span class="pending-link">Link pendente de configuração</span></article></div>
-      </section>
+        <section class="section-block" id="historico">
+          <div class="section-heading"><div><h2>Histórico e atividades</h2><p>Acompanhe as variações do ambiente e os comandos</p></div><button class="outline-button" id="clearHistory">Limpar registros</button></div>
+          <div class="history-grid">
+            <article class="panel chart-panel"><div class="panel-title-row"><div><h3>Condições do ambiente</h3><p>Variação das últimas leituras</p></div><div class="chart-legend"><span><i class="legend-temp"></i> Temperatura</span><span><i class="legend-humidity"></i> Umidade</span></div></div><div class="chart-wrap"><canvas id="environmentChart"></canvas></div><div class="chart-footer"><span>Atualização automática</span><b>Últimas 12 leituras</b></div></article>
+            <article class="panel activity-panel"><div class="panel-title-row"><div><h3>Atividade recente</h3><p>Eventos e comandos do sistema</p></div><span class="activity-count" id="activityCount">0 eventos</span></div><div class="activity-list" id="activityList"><div class="empty-activity"><span>◷</span><b>Nenhuma atividade registrada</b><small>Os eventos aparecerão aqui.</small></div></div></article>
+          </div>
+        </section>
 
-      <footer>IFPA · Campus Bragança · INFORMÁTICA 2025 <span>Casa Inteligente — Varal IoT</span></footer>
+        <section class="section-block settings-section" id="configuracoes">
+          <div class="section-heading"><div><h2>Configurações do dispositivo</h2><p>Parâmetros de comunicação e identificação do ESP32</p></div><span class="section-tag">INTEGRAÇÃO MQTT</span></div>
+          <article class="panel settings-panel">
+            <div class="settings-tabs"><button class="settings-tab active" data-tab="connectionTab">Conexão MQTT</button><button class="settings-tab" data-tab="topicsTab">Tópicos MQTT</button><button class="settings-tab" data-tab="deviceTab">Dispositivo</button></div>
+            <div class="settings-content active" id="connectionTab">
+              <div class="settings-intro"><div class="settings-intro-icon">⌁</div><div><h3>Servidor de mensagens</h3><p>Configure o broker para comunicação entre o navegador e o ESP32.</p></div></div>
+              <div class="form-grid">
+                <label>Identificação do projeto<input id="projectId" value="ifpa-varal-iot" placeholder="Nome do projeto"></label>
+                <label>Servidor MQTT / hostname<input id="brokerHost" placeholder="broker.exemplo.com" value="broker.hivemq.com"></label>
+                <label>Porta WebSocket<input id="brokerPort" type="number" value="8884"></label>
+                <label>Protocolo<select id="brokerProtocol"><option value="wss">WSS — seguro</option><option value="ws">WS — não criptografado</option></select></label>
+                <label>Caminho WebSocket<input id="brokerPath" value="/mqtt"></label>
+                <label>Identificador do ESP32<input id="deviceId" value="esp32-varal-01"></label>
+                <label>Usuário MQTT (opcional)<input id="mqttUser" placeholder="Usuário"></label>
+                <label>Senha MQTT (opcional)<input id="mqttPassword" type="password" placeholder="Senha"></label>
+              </div>
+              <div class="settings-note">ⓘ O navegador utiliza WebSocket (WS/WSS), não a porta TCP 1883. Verifique a porta WebSocket disponibilizada pelo seu broker. As credenciais não são salvas.</div>
+              <div class="settings-actions"><button class="outline-button" id="disconnectBtn">Desconectar</button><button class="primary-button" id="connectBtn">Conectar ao MQTT <span>→</span></button></div>
+            </div>
+            <div class="settings-content" id="topicsTab">
+              <div class="settings-intro"><div class="settings-intro-icon">#</div><div><h3>Mapeamento de tópicos</h3><p>Os tópicos devem corresponder aos configurados no firmware do ESP32.</p></div></div>
+              <div class="form-grid">
+                <label>Telemetria (JSON)<input id="topicTelemetry" value="ifpa/varal/telemetria"></label>
+                <label>Estado do dispositivo<input id="topicStatus" value="ifpa/varal/status"></label>
+                <label>Comando do varal<input id="topicCommand" value="ifpa/varal/comando"></label>
+                <label>Estado do varal<input id="topicClothesState" value="ifpa/varal/estado"></label>
+                <label>Modo automático<input id="topicMode" value="ifpa/varal/modo"></label>
+                <label>Eventos do sistema<input id="topicEvents" value="ifpa/varal/eventos"></label>
+              </div>
+              <div class="settings-note">ⓘ Formato sugerido para telemetria: {"temperatura": 27.4, "umidade": 68, "chuva": false, "varal": "estendido"}. Ajuste os nomes conforme o firmware.</div>
+              <div class="settings-actions"><button class="primary-button" id="saveTopicsBtn">Aplicar tópicos</button></div>
+            </div>
+            <div class="settings-content" id="deviceTab">
+              <div class="settings-intro"><div class="settings-intro-icon">▣</div><div><h3>Identificação e automação</h3><p>Personalize os dados exibidos e o comportamento do sistema.</p></div></div>
+              <div class="form-grid">
+                <label>Nome do dispositivo<input id="deviceName" value="Varal inteligente"></label>
+                <label>Intervalo de atualização (segundos)<input id="refreshRate" type="number" min="2" max="60" value="5"></label>
+                <label>Comportamento ao detectar chuva<select id="rainAction"><option value="retract">Recolher o varal</option><option value="notify">Apenas registrar evento</option></select></label>
+                <label>Modo inicial<select id="initialMode"><option value="auto">Automático</option><option value="manual">Manual</option></select></label>
+              </div>
+              <div class="settings-actions"><button class="primary-button" id="saveDeviceBtn">Salvar preferências</button></div>
+            </div>
+          </article>
+        </section>
+
+        <footer class="footer"><div class="footer-brand"><span class="footer-mark">⌂</span><b>CASA INTELIGENTE — VARAL IOT</b></div><span>Projeto acadêmico · IFPA Campus Bragança</span><span>Interface de monitoramento e automação</span></footer>
+      </div>
     </main>
   </div>
-  <nav class="mobile-nav" aria-label="Navegação móvel"><button class="active" data-section="painel">▦<small>Painel</small></button><button data-section="controle">⌁<small>Controle</small></button><button data-section="monitoramento">◷<small>Dados</small></button><button data-section="historico">▤<small>Histórico</small></button><button data-section="configuracoes">⚙<small>Ajustes</small></button></nav>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
 </body>
 </html>

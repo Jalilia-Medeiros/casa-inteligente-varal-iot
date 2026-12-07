@@ -26,7 +26,6 @@
         <a class="nav-link" href="#sensores"><span class="nav-icon">◉</span> Sensores</a>
         <a class="nav-link" href="#historico"><span class="nav-icon">▥</span> Histórico</a>
         <a class="nav-link" href="#configuracoes"><span class="nav-icon">⚙</span> Configurações</a>
-        <a class="nav-link" href="#equipe"><span class="nav-icon">♙</span> Equipe do projeto</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="device-mini">
@@ -62,38 +61,41 @@
 
         <section class="alert-banner" id="demoBanner">
           <div class="alert-symbol">ⓘ</div>
-          <div><strong>ESP32 desconectado</strong><p>O painel está aguardando conexão com o ESP32. Nenhum dado simulado será exibido.</p></div>
+          <div><strong>Modo demonstração ativo</strong><p>Os valores exibidos são simulados. Configure o broker MQTT para conectar ao ESP32.</p></div>
           <button class="text-button" id="bannerSettings">Configurar conexão <span>→</span></button>
         </section>
 
-        <section class="section-block project-credits" id="equipe">
-          <div class="section-heading"><div><h2>Identificação do projeto</h2><p>Instituição, orientação e integrantes responsáveis pelo desenvolvimento</p></div><span class="section-tag">IFPA · CAMPUS BRAGANÇA</span></div>
-          <div class="credits-grid">
-            <article class="panel institution-card">
-              <div class="ifpa-logo-frame">
-                <img src="https://upload.wikimedia.org/wikipedia/commons/6/60/Instituto_Federal_do_Par%C3%A1_-_Marca_Horizontal_2015.svg" alt="Logomarca oficial do Instituto Federal do Pará — IFPA" loading="eager">
-              </div>
-              <div><strong>Instituto Federal do Pará</strong><span>Campus Bragança · Curso Técnico em Informática</span></div>
-            </article>
-            <article class="panel credits-card">
-              <div class="credits-label">PROFESSOR ORIENTADOR</div>
-              <h3>Marcus Vinícius</h3>
-              <div class="credits-divider"></div>
-              <div class="credits-label">EQUIPE DO PROJETO</div>
-              <ul class="team-list">
-                <li>Jalília Medeiros</li>
-                <li>Elyelda Aviz</li>
-                <li>Marya Luiza Silva</li>
-                <li>Anna Dantas</li>
-                <li>Nicole Reis</li>
-              </ul>
-            </article>
+        <section class="project-identity" id="identificacao-projeto" aria-label="Identificação do projeto">
+          <div class="identity-logo-wrap">
+            <img class="ifpa-logo" src="https://commons.wikimedia.org/wiki/Special:FilePath/Instituto%20Federal%20do%20Par%C3%A1%20-%20Marca%20Horizontal%202015.svg" alt="Instituto Federal do Pará — IFPA">
+          </div>
+          <div class="identity-content">
+            <span class="identity-eyebrow">IDENTIFICAÇÃO ACADÊMICA</span>
+            <h2>Instituto Federal do Pará <span>· Campus Bragança</span></h2>
+            <p class="identity-course">Curso Técnico em Informática · Turma 2025</p>
+            <p class="identity-teacher"><strong>Professor:</strong> Marcus Vinícius</p>
+            <div class="identity-team">
+              <strong>Equipe do projeto</strong>
+              <p>Jalília Medeiros · Elyelda Aviz · Marya Luiza Silva · Anna Dantas · Nicole Reis</p>
+            </div>
           </div>
         </section>
 
         <section class="section-block">
-          <div class="section-heading"><div><h2>Visão geral</h2><p>Estado do sensor de chuva e do mecanismo</p></div><span class="section-tag"><span class="tiny-green-dot"></span> SISTEMA MONITORADO</span></div>
+          <div class="section-heading"><div><h2>Visão geral</h2><p>Resumo das condições atuais do sistema</p></div><span class="section-tag"><span class="tiny-green-dot"></span> SISTEMA MONITORADO</span></div>
           <div class="overview-grid">
+            <article class="metric-card">
+              <div class="metric-top"><div class="metric-icon temp-icon">♨</div><span class="metric-label">TEMPERATURA</span><span class="metric-menu">•••</span></div>
+              <div class="metric-value"><strong id="temperature">27,4</strong><span>°C</span></div>
+              <div class="metric-foot"><span class="trend neutral">↗ <b id="tempTrend">0,3°C</b></span><span>Sensor DHT22</span></div>
+              <div class="metric-accent temp-accent"></div>
+            </article>
+            <article class="metric-card">
+              <div class="metric-top"><div class="metric-icon humidity-icon">◌</div><span class="metric-label">UMIDADE DO AR</span><span class="metric-menu">•••</span></div>
+              <div class="metric-value"><strong id="humidity">68</strong><span>%</span></div>
+              <div class="metric-foot"><span class="trend cool">● <b>Ar ambiente</b></span><span>Sensor DHT22</span></div>
+              <div class="metric-accent humidity-accent"></div>
+            </article>
             <article class="metric-card">
               <div class="metric-top"><div class="metric-icon rain-icon">☂</div><span class="metric-label">DETECÇÃO DE CHUVA</span><span class="metric-menu">•••</span></div>
               <div class="metric-value state-value" id="rainOverview">Sem chuva</div>
@@ -144,19 +146,20 @@
         </section>
 
         <section class="section-block" id="sensores">
-          <div class="section-heading"><div><h2>Monitoramento dos sensores</h2><p>Leituras individuais dos dispositivos conectados</p></div><span class="section-tag">LEITURAS RECEBIDAS DO ESP32</span></div>
+          <div class="section-heading"><div><h2>Monitoramento dos sensores</h2><p>Leituras individuais dos dispositivos conectados</p></div><span class="section-tag">TELEMETRIA EM TEMPO REAL</span></div>
           <div class="sensor-grid">
-            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon temp-icon">—</div><span class="sensor-status" style="color:#9aa6b3">NÃO INSTALADO</span></div><h3>Temperatura</h3><p>Sensor não identificado na montagem enviada</p><div class="sensor-reading sensor-state">Indisponível</div><div class="sensor-state-line">Nenhuma leitura será simulada</div><small>O projeto atual não informa um DHT22</small></article>
-            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon humidity-icon">—</div><span class="sensor-status" style="color:#9aa6b3">NÃO INSTALADO</span></div><h3>Umidade do ar</h3><p>Sensor não identificado na montagem enviada</p><div class="sensor-reading sensor-state">Indisponível</div><div class="sensor-state-line">Nenhuma leitura será simulada</div><small>O projeto atual não informa um DHT22</small></article>
-            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon rain-icon">☂</div><span class="sensor-status" id="rainSensorStatus"><i></i> ATIVO</span></div><h3>Sensor de chuva</h3><p>Detecção de precipitação</p><div class="sensor-reading sensor-state" id="sensorRain">Sem chuva</div><div class="sensor-state-line"><span class="state-indicator safe" id="sensorRainDot"></span><span id="sensorRainText">Superfície seca</span></div><small>Saída digital DO · GPIO 19</small></article>
-            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon clothes-icon">⌁</div><span class="sensor-status"><i></i> ATIVO</span></div><h3>Motor do varal</h3><p>Posição do mecanismo</p><div class="sensor-reading sensor-state" id="sensorClothes">Estendido</div><div class="sensor-state-line"><span class="state-indicator safe" id="sensorClothesDot"></span><span id="sensorClothesText">Posição estimada pelo comando do servo</span></div><small>Atuador controlado pelo ESP32</small></article>
+            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon temp-icon">♨</div><span class="sensor-status"><i></i> ATIVO</span></div><h3>DHT22</h3><p>Temperatura do ambiente</p><div class="sensor-reading"><strong id="sensorTemp">27,4</strong><span>°C</span></div><div class="sensor-bar"><span id="tempBar"></span></div><small>Faixa de leitura: -40°C a 80°C</small></article>
+            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon humidity-icon">◌</div><span class="sensor-status"><i></i> ATIVO</span></div><h3>DHT22</h3><p>Umidade relativa do ar</p><div class="sensor-reading"><strong id="sensorHumidity">68</strong><span>%</span></div><div class="sensor-bar blue-bar"><span id="humidityBar"></span></div><small>Faixa de leitura: 0% a 100%</small></article>
+            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon rain-icon">☂</div><span class="sensor-status" id="rainSensorStatus"><i></i> ATIVO</span></div><h3>Sensor de chuva</h3><p>Detecção de precipitação</p><div class="sensor-reading sensor-state" id="sensorRain">Sem chuva</div><div class="sensor-state-line"><span class="state-indicator safe" id="sensorRainDot"></span><span id="sensorRainText">Superfície seca</span></div><small>Entrada digital / analógica</small></article>
+            <article class="panel sensor-card"><div class="sensor-head"><div class="sensor-icon clothes-icon">⌁</div><span class="sensor-status"><i></i> ATIVO</span></div><h3>Motor do varal</h3><p>Posição do mecanismo</p><div class="sensor-reading sensor-state" id="sensorClothes">Estendido</div><div class="sensor-state-line"><span class="state-indicator safe" id="sensorClothesDot"></span><span id="sensorClothesText">Fim de curso identificado</span></div><small>Atuador controlado pelo ESP32</small></article>
           </div>
         </section>
 
         <section class="section-block" id="historico">
           <div class="section-heading"><div><h2>Histórico e atividades</h2><p>Acompanhe as variações do ambiente e os comandos</p></div><button class="outline-button" id="clearHistory">Limpar registros</button></div>
           <div class="history-grid">
-            <article class="panel chart-panel" style="display:flex;align-items:center;justify-content:center;min-height:230px;padding:24px"><div><h3 style="margin:0 0 8px;font-family:Manrope,sans-serif">Histórico de leituras</h3><p style="color:#8a98a9;font-size:10px;line-height:1.6">O circuito informado possui sensor de chuva digital e servo motor. O painel não exibirá gráficos fictícios de temperatura ou umidade.</p><p style="color:#8a98a9;font-size:10px">Os eventos reais de chuva e comandos aparecerão no registro ao lado.</p></div></article>            <article class="panel activity-panel"><div class="panel-title-row"><div><h3>Atividade recente</h3><p>Eventos e comandos do sistema</p></div><span class="activity-count" id="activityCount">0 eventos</span></div><div class="activity-list" id="activityList"><div class="empty-activity"><span>◷</span><b>Nenhuma atividade registrada</b><small>Os eventos aparecerão aqui.</small></div></div></article>
+            <article class="panel chart-panel"><div class="panel-title-row"><div><h3>Condições do ambiente</h3><p>Variação das últimas leituras</p></div><div class="chart-legend"><span><i class="legend-temp"></i> Temperatura</span><span><i class="legend-humidity"></i> Umidade</span></div></div><div class="chart-wrap"><canvas id="environmentChart"></canvas></div><div class="chart-footer"><span>Atualização automática</span><b>Últimas 12 leituras</b></div></article>
+            <article class="panel activity-panel"><div class="panel-title-row"><div><h3>Atividade recente</h3><p>Eventos e comandos do sistema</p></div><span class="activity-count" id="activityCount">0 eventos</span></div><div class="activity-list" id="activityList"><div class="empty-activity"><span>◷</span><b>Nenhuma atividade registrada</b><small>Os eventos aparecerão aqui.</small></div></div></article>
           </div>
         </section>
 
@@ -176,7 +179,7 @@
                 <label>Usuário MQTT (opcional)<input id="mqttUser" placeholder="Usuário"></label>
                 <label>Senha MQTT (opcional)<input id="mqttPassword" type="password" placeholder="Senha"></label>
               </div>
-              <div class="settings-note">ⓘ O navegador usa WebSocket seguro (WSS) na porta 8884. O ESP32 usa MQTT TCP na porta 1883 do mesmo broker. As credenciais não são salvas.</div>
+              <div class="settings-note">ⓘ O navegador utiliza WebSocket (WS/WSS), não a porta TCP 1883. Verifique a porta WebSocket disponibilizada pelo seu broker. As credenciais não são salvas.</div>
               <div class="settings-actions"><button class="outline-button" id="disconnectBtn">Desconectar</button><button class="primary-button" id="connectBtn">Conectar ao MQTT <span>→</span></button></div>
             </div>
             <div class="settings-content" id="topicsTab">
@@ -193,7 +196,7 @@
               <div class="settings-actions"><button class="primary-button" id="saveTopicsBtn">Aplicar tópicos</button></div>
             </div>
             <div class="settings-content" id="deviceTab">
-              <div class="settings-intro"><div class="settings-intro-icon">▣</div><div><h3>Identificação e automação</h3><p>Configure a identificação e o modo de operação do varal.</p></div></div>
+              <div class="settings-intro"><div class="settings-intro-icon">▣</div><div><h3>Identificação e automação</h3><p>Personalize os dados exibidos e o comportamento do sistema.</p></div></div>
               <div class="form-grid">
                 <label>Nome do dispositivo<input id="deviceName" value="Varal inteligente"></label>
                 <label>Intervalo de atualização (segundos)<input id="refreshRate" type="number" min="2" max="60" value="5"></label>
@@ -205,7 +208,7 @@
           </article>
         </section>
 
-        <footer class="footer"><div class="footer-brand"><span class="footer-mark">⌂</span><b>CASA INTELIGENTE — VARAL IOT</b></div><span>IFPA · Campus Bragança · Informática</span><span>Professor: Marcus Vinícius</span></footer>
+        <footer class="footer"><div class="footer-brand"><span class="footer-mark">⌂</span><b>CASA INTELIGENTE — VARAL IOT</b></div><span>Projeto acadêmico · IFPA Campus Bragança</span><span>Interface de monitoramento e automação</span></footer>
       </div>
     </main>
   </div>

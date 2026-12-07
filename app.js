@@ -1,44 +1,239 @@
 const $ = (id) => document.getElementById(id);
-const state = { connected:false, demo:true, rain:false, position:"estendido", automatic:true, temperature:27.4, humidity:68, client:null, history:[], events:[] };
-const fmt = n => Number(n).toFixed(1).replace(".",",");
-const now = () => new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const state = {
+  connected: false,
+  connecting: false,
+  rain: null,
+  position: 'desconhecido',
+  automatic: true,
+  client: null,
+  events: [],
+  lastTelemetry: null
+};
+const now = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 let toastTimer;
-function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2800)}
-function logEvent(title,detail,type="info"){state.events.unshift({title,detail,time:now(),type});state.events=state.events.slice(0,30);renderEvents()}
-function renderEvents(){const list=$("activityList");$("activityCount").textContent=`${state.events.length} evento${state.events.length===1?"":"s"}`;if(!state.events.length){list.innerHTML='<div class="empty-activity"><span>◷</span><b>Nenhuma atividade registrada</b><small>Os eventos aparecerão aqui.</small></div>';return}list.innerHTML=state.events.map(e=>`<div class="activity-item"><div class="activity-icon ${e.type}">${e.type==="warning"?"☂":e.type==="success"?"✓":"↗"}</div><div class="activity-text"><b>${e.title}</b><small>${e.detail}</small></div><span class="activity-time">${e.time}</span></div>`).join("")}
-function render(){const rain=state.rain, pos=state.position; $("temperature").textContent=fmt(state.temperature);$("humidity").textContent=Math.round(state.humidity);$("sensorTemp").textContent=fmt(state.temperature);$("sensorHumidity").textContent=Math.round(state.humidity);$("tempBar").style.width=Math.max(0,Math.min(100,(state.temperature+40)/120*100))+"%";$("humidityBar").style.width=state.humidity+"%";
-$("rainOverview").textContent=rain?"Chuva detectada":"Sem chuva";$("rainDescription").textContent=rain?"Proteção necessária":"Ambiente sem chuva";$("rainIndicator").className="state-indicator "+(rain?"warning":"safe");$("sensorRain").textContent=rain?"Chuva detectada":"Sem chuva";$("sensorRainDot").className="state-indicator "+(rain?"warning":"safe");$("sensorRainText").textContent=rain?"Umidade na superfície":"Superfície seca";
-$("clothesOverview").textContent=pos==="recolhido"?"Recolhido":"Estendido";$("positionText").textContent=pos==="recolhido"?"Recolhido":"Estendido";$("sensorClothes").textContent=pos==="recolhido"?"Recolhido":"Estendido";$("positionDescription").textContent=pos==="recolhido"?"Roupas protegidas":"Roupas expostas";$("clothesIndicator").className="state-indicator safe";$("sensorClothesDot").className="state-indicator safe";$("sensorClothesText").textContent=pos==="recolhido"?"Posição recolhida":"Fim de curso identificado";$("positionProgress").style.width=pos==="recolhido"?"0%":"100%";$("positionPercent").textContent=pos==="recolhido"?"0%":"100%";$("clothesVisual").classList.toggle("retracted",pos==="recolhido");$("visualCaption").textContent=pos==="recolhido"?"VARAL RECOLHIDO":"VARAL ESTENDIDO";
-$("autoMode").checked=state.automatic;$("autoOption").classList.toggle("selected",state.automatic);$("manualOption").classList.toggle("selected",!state.automatic);$("automationStatus").textContent=state.automatic?"Automação habilitada":"Controle manual habilitado";$("automationDot").style.background=state.automatic?"#35b487":"#d7a04d";
-$("retractBtn").disabled=pos==="recolhido";$("extendBtn").disabled=pos==="estendido";$("lastUpdate").textContent=now();$("sideConnection").textContent=state.connected?"ESP32 conectado":"Modo demonstração";$("connectionPill").className="connection-pill "+(state.connected?"connected":state.demo?"demo":"connecting");$("connectionText").textContent=state.connected?"Conectado":state.demo?"Demonstração":"Conectando";$("demoBanner").style.display=state.demo?"flex":"none"}
-function setPosition(position,source="Comando manual"){if(position===state.position)return;state.position=position;render();const action=position==="recolhido"?"recolher":"estender";$("commandFeedback").innerHTML=`<span class="feedback-check">✓</span> Comando para ${action} o varal enviado.`;logEvent(position==="recolhido"?"Varal recolhido":"Varal estendido",source,"success");publish($("topicCommand").value,position);toast(`Comando para ${action} o varal registrado.`)}
-function setRain(value,source="Leitura do sensor"){value=!!value;if(value===state.rain)return;state.rain=value;render();logEvent(value?"Chuva detectada":"Ambiente sem chuva",source,value?"warning":"success");if(value&&state.automatic&&$("rainAction").value==="retract"&&state.position!=="recolhido"){setPosition("recolhido","Automação por detecção de chuva");toast("Chuva detectada: varal recolhido automaticamente.")}else if(value){toast("Chuva detectada no ambiente.")}}
-$("retractBtn").addEventListener("click",()=>{if(!state.automatic||state.demo)setPosition("recolhido");else toast("No modo automático, o comando manual está bloqueado.")});
-$("extendBtn").addEventListener("click",()=>{if(!state.automatic||state.demo)setPosition("estendido");else toast("Desative o modo automático para controlar manualmente.")});
-$("autoMode").addEventListener("change",e=>{state.automatic=e.target.checked;render();publish($("topicMode").value,state.automatic?"automatico":"manual");logEvent("Modo de operação alterado",state.automatic?"Automático":"Manual","info");toast(state.automatic?"Modo automático ativado.":"Modo manual ativado.")});
-$("autoOption").onclick=()=>{state.automatic=true;render();logEvent("Modo automático ativado","Automação por chuva habilitada");publish($("topicMode").value,"automatico")};
-$("manualOption").onclick=()=>{state.automatic=false;render();logEvent("Modo manual ativado","Controle pelo painel");publish($("topicMode").value,"manual")};
-
-const labels=()=>state.history.map(x=>x.time);
-let chart;
-function initChart(){const ctx=$("environmentChart");if(!ctx||!window.Chart)return;chart=new Chart(ctx,{type:"line",data:{labels:[],datasets:[{label:"Temperatura (°C)",data:[],borderColor:"#e89a69",backgroundColor:"rgba(232,154,105,.10)",fill:true,tension:.38,pointRadius:2,borderWidth:2,yAxisID:"y"},{label:"Umidade (%)",data:[],borderColor:"#5798d8",backgroundColor:"rgba(87,152,216,.08)",fill:true,tension:.38,pointRadius:2,borderWidth:2,yAxisID:"y1"}]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{backgroundColor:"#183451",padding:10,titleFont:{size:10},bodyFont:{size:10}}},scales:{x:{grid:{display:false},ticks:{color:"#9aa7b5",font:{size:9},maxRotation:0}},y:{position:"left",grid:{color:"#eff2f6"},ticks:{color:"#9aa7b5",font:{size:9}},suggestedMin:15,suggestedMax:40},y1:{position:"right",grid:{display:false},ticks:{color:"#9aa7b5",font:{size:9}},min:0,max:100}}}})}
-function addReading(){state.history.push({time:now().slice(0,5),temp:+state.temperature.toFixed(1),humidity:Math.round(state.humidity)});state.history=state.history.slice(-12);if(chart){chart.data.labels=labels();chart.data.datasets[0].data=state.history.map(x=>x.temp);chart.data.datasets[1].data=state.history.map(x=>x.humidity);chart.update("none")}}
-function demoTick(){if(state.connected)return;state.temperature=Math.max(23,Math.min(33,state.temperature+(Math.random()-.48)*.5));state.humidity=Math.max(45,Math.min(85,state.humidity+(Math.random()-.5)*2));if(Math.random()<.035)setRain(!state.rain,"Simulação do sensor de chuva");render();addReading()}
-function publish(topic,payload){if(state.client&&state.client.connected&&topic){state.client.publish(topic,String(payload),{qos:0});}}
-function subscribeTopics(){const topics=[$("topicTelemetry").value,$("topicStatus").value,$("topicClothesState").value,$("topicEvents").value].filter(Boolean);topics.forEach(t=>state.client.subscribe(t));}
-function connectMQTT(){if(!window.mqtt){toast("Biblioteca MQTT indisponível. Verifique a internet.");return}const host=$("brokerHost").value.trim(),port=$("brokerPort").value.trim(),protocol=$("brokerProtocol").value,path=$("brokerPath").value.trim()||"/mqtt";if(!host||!port){toast("Informe o servidor e a porta MQTT.");return}if(state.client){try{state.client.end(true)}catch(e){}}
-const url=`${protocol}://${host}:${port}${path.startsWith("/")?path:"/"+path}`;$("connectionText").textContent="Conectando";$("connectionPill").className="connection-pill connecting";state.demo=false;$("demoBanner").style.display="none";
-const options={clientId:"varal_"+Math.random().toString(16).slice(2,10),clean:true,connectTimeout:8000,reconnectPeriod:0};if($("mqttUser").value)options.username=$("mqttUser").value;if($("mqttPassword").value)options.password=$("mqttPassword").value;
-try{state.client=mqtt.connect(url,options);state.client.on("connect",()=>{state.connected=true;state.demo=false;subscribeTopics();render();logEvent("Conexão MQTT estabelecida",url,"success");toast("ESP32 / broker conectado.");});state.client.on("message",(topic,message)=>handleMessage(topic,message.toString()));state.client.on("error",err=>{state.connected=false;state.demo=true;render();logEvent("Falha na conexão MQTT",err.message,"warning");toast("Não foi possível conectar. Confira os parâmetros.");});state.client.on("close",()=>{if(state.connected){state.connected=false;state.demo=true;render();logEvent("Conexão MQTT encerrada","Retornando ao modo demonstração","warning")}})}catch(err){state.demo=true;render();toast("Erro ao iniciar conexão MQTT.")}}
-function handleMessage(topic,payload){let data;try{data=JSON.parse(payload)}catch(e){data=payload}if(topic===$("topicTelemetry").value&&typeof data==="object"){if(data.temperatura!==undefined)state.temperature=Number(data.temperatura);if(data.umidade!==undefined)state.humidity=Number(data.umidade);if(data.chuva!==undefined)setRain(data.chuva===true||data.chuva===1||data.chuva==="true"||data.chuva==="detectada","Telemetria MQTT");if(data.varal)setPosition(String(data.varal).toLowerCase().includes("recolh")?"recolhido":"estendido","Estado recebido via MQTT");render();addReading();logEvent("Telemetria recebida","Dados atualizados pelo ESP32","info")}
-else if(topic===$("topicClothesState").value){setPosition(String(payload).toLowerCase().includes("recolh")?"recolhido":"estendido","Estado recebido via MQTT")}
-else if(topic===$("topicStatus").value){logEvent("Status do dispositivo",payload,"info")}
-else logEvent("Mensagem MQTT recebida",`${topic}: ${payload}`,"info")}
-$("connectBtn").onclick=connectMQTT;$("disconnectBtn").onclick=()=>{if(state.client){state.client.end(true);state.client=null}state.connected=false;state.demo=true;render();toast("Desconectado. Modo demonstração ativado.")};
-$("bannerSettings").onclick=()=>$("configuracoes").scrollIntoView({behavior:"smooth"});$("openSettings").onclick=()=>$("configuracoes").scrollIntoView({behavior:"smooth"});
-$("clearHistory").onclick=()=>{state.events=[];renderEvents();toast("Registros de atividade limpos.")};
-$("saveTopicsBtn").onclick=()=>{if(state.connected){state.client.unsubscribe("#");subscribeTopics()}toast("Mapeamento de tópicos aplicado.");logEvent("Tópicos MQTT atualizados","Configuração aplicada")};
-$("saveDeviceBtn").onclick=()=>{const seconds=Math.max(2,Math.min(60,Number($("refreshRate").value)||5));$("refreshRate").value=seconds;state.automatic=$("initialMode").value==="auto";render();toast("Preferências salvas nesta sessão.");logEvent("Preferências atualizadas",$("deviceName").value)};
-document.querySelectorAll(".settings-tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".settings-tab").forEach(b=>b.classList.remove("active"));document.querySelectorAll(".settings-content").forEach(c=>c.classList.remove("active"));btn.classList.add("active");$(btn.dataset.tab).classList.add("active")}));
-$("menuToggle").onclick=()=>$("sidebar").classList.toggle("open");document.querySelectorAll(".nav-link").forEach(a=>a.addEventListener("click",()=>$("sidebar").classList.remove("open")));
-function tickClock(){$("clock").textContent=now()}setInterval(tickClock,1000);tickClock();initChart();render();logEvent("Sistema inicializado","Painel em modo demonstração","success");for(let i=0;i<6;i++){state.temperature+=((Math.random()-.5)*.8);state.humidity+=((Math.random()-.5)*3);addReading()}render();setInterval(demoTick,5000);
+function toast(message) {
+  const el = $('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+}
+function logEvent(title, detail, type = 'info') {
+  state.events.unshift({ title, detail, time: now(), type });
+  state.events = state.events.slice(0, 30);
+  renderEvents();
+}
+function renderEvents() {
+  const list = $('activityList');
+  if (!list) return;
+  $('activityCount').textContent = `${state.events.length} evento${state.events.length === 1 ? '' : 's'}`;
+  if (!state.events.length) {
+    list.innerHTML = '<div class="empty-activity"><span>◷</span><b>Nenhuma atividade registrada</b><small>Os eventos reais aparecerão aqui.</small></div>';
+    return;
+  }
+  list.innerHTML = state.events.map(e => `<div class="activity-item"><div class="activity-icon ${e.type}">${e.type === 'warning' ? '☂' : e.type === 'success' ? '✓' : '↗'}</div><div class="activity-text"><b>${e.title}</b><small>${e.detail}</small></div><span class="activity-time">${e.time}</span></div>`).join('');
+}
+function positionLabel() {
+  if (state.position === 'recolhido') return 'Recolhido';
+  if (state.position === 'estendido') return 'Estendido';
+  return 'Aguardando ESP32';
+}
+function render() {
+  const rainKnown = state.rain !== null;
+  const rain = state.rain === true;
+  const posKnown = state.position !== 'desconhecido';
+  $('rainOverview').textContent = !rainKnown ? 'Aguardando leitura' : rain ? 'Chuva detectada' : 'Sem chuva';
+  $('rainDescription').textContent = !rainKnown ? 'Sem dados do sensor' : rain ? 'Proteção necessária' : 'Sensor indica superfície seca';
+  $('rainIndicator').className = 'state-indicator ' + (rain ? 'warning' : 'safe');
+  $('sensorRain').textContent = !rainKnown ? 'Aguardando leitura' : rain ? 'Chuva detectada' : 'Sem chuva';
+  $('sensorRainDot').className = 'state-indicator ' + (rain ? 'warning' : 'safe');
+  $('sensorRainText').textContent = !rainKnown ? 'Aguardando ESP32' : rain ? 'Entrada digital em nível LOW' : 'Entrada digital em nível HIGH';
+  $('clothesOverview').textContent = positionLabel();
+  $('positionText').textContent = positionLabel();
+  $('sensorClothes').textContent = positionLabel();
+  $('positionDescription').textContent = !posKnown ? 'Estado ainda não recebido' : state.position === 'recolhido' ? 'Mecanismo recolhido' : 'Mecanismo estendido';
+  $('clothesIndicator').className = 'state-indicator ' + (posKnown ? 'safe' : 'warning');
+  $('sensorClothesDot').className = 'state-indicator ' + (posKnown ? 'safe' : 'warning');
+  $('sensorClothesText').textContent = !posKnown ? 'Aguardando confirmação do ESP32' : 'Posição informada pelo firmware';
+  $('positionProgress').style.width = state.position === 'recolhido' ? '0%' : state.position === 'estendido' ? '100%' : '0%';
+  $('positionPercent').textContent = state.position === 'recolhido' ? '0%' : state.position === 'estendido' ? '100%' : '--';
+  $('clothesVisual').classList.toggle('retracted', state.position === 'recolhido');
+  $('visualCaption').textContent = !posKnown ? 'AGUARDANDO ESP32' : state.position === 'recolhido' ? 'VARAL RECOLHIDO' : 'VARAL ESTENDIDO';
+  $('autoMode').checked = state.automatic;
+  $('autoOption').classList.toggle('selected', state.automatic);
+  $('manualOption').classList.toggle('selected', !state.automatic);
+  $('automationStatus').textContent = state.automatic ? 'Modo automático selecionado' : 'Modo manual selecionado';
+  $('automationDot').style.background = state.automatic ? '#35b487' : '#d7a04d';
+  const manualEnabled = state.connected && !state.automatic;
+  $('retractBtn').disabled = !manualEnabled || state.position === 'recolhido';
+  $('extendBtn').disabled = !manualEnabled || state.position === 'estendido';
+  $('sideConnection').textContent = state.connected ? 'ESP32 conectado' : state.connecting ? 'Conectando...' : 'ESP32 desconectado';
+  $('connectionPill').className = 'connection-pill ' + (state.connected ? 'connected' : state.connecting ? 'connecting' : 'demo');
+  $('connectionText').textContent = state.connected ? 'Conectado' : state.connecting ? 'Conectando' : 'Desconectado';
+  $('demoBanner').style.display = state.connected ? 'none' : 'flex';
+  $('lastUpdate').textContent = state.lastTelemetry || 'Aguardando dados';
+  $('commandFeedback').textContent = state.connected ? (state.automatic ? 'Modo automático: o ESP32 controla o servo conforme o sensor de chuva.' : 'Modo manual: escolha recolher ou estender o varal.') : 'Conecte o ESP32 para habilitar os comandos físicos.';
+}
+function publish(topic, payload) {
+  if (!state.client || !state.client.connected) {
+    toast('ESP32 desconectado. Nenhum comando foi enviado.');
+    return false;
+  }
+  if (!topic) {
+    toast('Tópico MQTT não configurado.');
+    return false;
+  }
+  state.client.publish(topic, String(payload), { qos: 0, retain: false }, err => {
+    if (err) toast('Falha ao enviar comando MQTT.');
+  });
+  return true;
+}
+function requestPosition(position) {
+  if (!state.connected) return toast('Conecte o ESP32 antes de enviar comandos.');
+  if (state.automatic) return toast('Mude para o modo manual para controlar o varal.');
+  if (publish($('topicCommand').value, position)) {
+    $('commandFeedback').textContent = 'Comando enviado. Aguardando confirmação do ESP32...';
+    logEvent('Comando enviado', position === 'recolhido' ? 'Solicitação para recolher o varal' : 'Solicitação para estender o varal');
+  }
+}
+function setMode(automatic) {
+  if (!state.connected) {
+    toast('Conecte o ESP32 para alterar o modo de operação.');
+    render();
+    return;
+  }
+  if (publish($('topicMode').value, automatic ? 'automatico' : 'manual')) {
+    state.automatic = automatic;
+    render();
+    logEvent('Modo solicitado', automatic ? 'Automático' : 'Manual');
+  }
+}
+function subscribeTopics() {
+  const topics = [
+    $('topicTelemetry').value,
+    $('topicStatus').value,
+    $('topicClothesState').value,
+    $('topicEvents').value,
+    $('topicMode').value
+  ].filter(Boolean);
+  topics.forEach(topic => state.client.subscribe(topic));
+}
+function connectMQTT() {
+  if (!window.mqtt) return toast('Biblioteca MQTT indisponível. Verifique a internet.');
+  const host = $('brokerHost').value.trim();
+  const port = $('brokerPort').value.trim();
+  const protocol = $('brokerProtocol').value;
+  const path = $('brokerPath').value.trim() || '/mqtt';
+  if (!host || !port) return toast('Informe o servidor e a porta MQTT.');
+  if (state.client) { try { state.client.end(true); } catch (e) {} }
+  const url = `${protocol}://${host}:${port}${path.startsWith('/') ? path : '/' + path}`;
+  state.connected = false;
+  state.connecting = true;
+  render();
+  const options = { clientId: 'painel_varal_' + Math.random().toString(16).slice(2, 10), clean: true, connectTimeout: 10000, reconnectPeriod: 3000 };
+  if ($('mqttUser').value) options.username = $('mqttUser').value;
+  if ($('mqttPassword').value) options.password = $('mqttPassword').value;
+  try {
+    state.client = mqtt.connect(url, options);
+    state.client.on('connect', () => {
+      state.connected = true;
+      state.connecting = false;
+      subscribeTopics();
+      render();
+      logEvent('Conexão MQTT estabelecida', 'Painel conectado ao broker; aguardando telemetria do ESP32', 'success');
+      toast('Conectado ao broker MQTT.');
+    });
+    state.client.on('message', (topic, message) => handleMessage(topic, message.toString()));
+    state.client.on('error', err => {
+      state.connected = false;
+      state.connecting = false;
+      render();
+      logEvent('Falha na conexão MQTT', err.message || 'Erro de comunicação', 'warning');
+    });
+    state.client.on('close', () => {
+      state.connected = false;
+      state.connecting = false;
+      render();
+    });
+    state.client.on('reconnect', () => { state.connecting = true; render(); });
+  } catch (err) {
+    state.connected = false;
+    state.connecting = false;
+    render();
+    toast('Não foi possível iniciar a conexão MQTT.');
+  }
+}
+function handleMessage(topic, payload) {
+  if (topic === $('topicTelemetry').value) {
+    let data;
+    try { data = JSON.parse(payload); } catch (e) { return; }
+    if (typeof data.chuva === 'boolean') {
+      if (state.rain !== data.chuva) logEvent(data.chuva ? 'Chuva detectada' : 'Sensor sem chuva', 'Leitura recebida do GPIO 19', data.chuva ? 'warning' : 'success');
+      state.rain = data.chuva;
+    }
+    if (typeof data.varal === 'string' && ['recolhido', 'estendido'].includes(data.varal)) state.position = data.varal;
+    if (data.modo === 'automatico' || data.modo === 'manual') state.automatic = data.modo === 'automatico';
+    state.lastTelemetry = now();
+    render();
+  } else if (topic === $('topicClothesState').value) {
+    const value = payload.trim().toLowerCase();
+    if (value === 'recolhido' || value === 'estendido') {
+      state.position = value;
+      render();
+      logEvent('Estado do varal confirmado', value === 'recolhido' ? 'Varal recolhido' : 'Varal estendido', 'success');
+    }
+  } else if (topic === $('topicMode').value) {
+    const value = payload.trim().toLowerCase();
+    if (value === 'automatico' || value === 'manual') {
+      state.automatic = value === 'automatico';
+      render();
+    }
+  } else if (topic === $('topicStatus').value) {
+    logEvent('Status do ESP32', payload, 'info');
+  } else if (topic === $('topicEvents').value) {
+    logEvent('Evento do ESP32', payload, 'info');
+  }
+}
+$('retractBtn').addEventListener('click', () => requestPosition('recolhido'));
+$('extendBtn').addEventListener('click', () => requestPosition('estendido'));
+$('autoMode').addEventListener('change', e => setMode(e.target.checked));
+$('autoOption').onclick = () => setMode(true);
+$('manualOption').onclick = () => setMode(false);
+$('connectBtn').onclick = connectMQTT;
+$('disconnectBtn').onclick = () => {
+  if (state.client) { state.client.end(true); state.client = null; }
+  state.connected = false;
+  state.connecting = false;
+  render();
+  toast('Painel desconectado do broker.');
+};
+$('bannerSettings').onclick = () => $('configuracoes').scrollIntoView({ behavior: 'smooth' });
+$('openSettings').onclick = () => $('configuracoes').scrollIntoView({ behavior: 'smooth' });
+$('clearHistory').onclick = () => { state.events = []; renderEvents(); toast('Registros limpos.'); };
+$('saveTopicsBtn').onclick = () => {
+  if (state.connected && state.client) {
+    state.client.unsubscribe('#');
+    subscribeTopics();
+  }
+  toast('Tópicos atualizados nesta sessão.');
+};
+$('saveDeviceBtn').onclick = () => {
+  const initialMode = $('initialMode').value === 'auto';
+  $('refreshRate').value = 5;
+  setMode(initialMode);
+};
+document.querySelectorAll('.settings-tab').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.settings-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.settings-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  $(btn.dataset.tab).classList.add('active');
+}));
+$('menuToggle').onclick = () => $('sidebar').classList.toggle('open');
+document.querySelectorAll('.nav-link').forEach(a => a.addEventListener('click', () => $('sidebar').classList.remove('open')));
+function tickClock() { $('clock').textContent = now(); }
+setInterval(tickClock, 1000);
+tickClock();
+render();
+renderEvents();
+logEvent('Painel iniciado', 'Aguardando conexão real com o ESP32', 'info');

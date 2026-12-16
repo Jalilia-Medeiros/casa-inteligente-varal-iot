@@ -2,7 +2,7 @@
 
 **IFPA — Campus Bragança · Curso Técnico em Informática**
 
-Versão 2.0.0 — correção de integração MQTT, baseada no commit
+Versão 2.0.2 — logomarca centralizada e créditos em duas colunas (equipe e professor), mantendo a correção de integração MQTT baseada no commit
 `609a9b463284d812b34300588295618dabc94ce7` do repositório original.
 A interface azul e a organização das seções foram preservadas. O código
 executado antes estava dentro de `index.html` e não utilizava `app.js`
@@ -163,9 +163,14 @@ O teste físico final deve ser feito com a placa supervisionada.
   molhado e HIGH = seco. Servo no GPIO 18 com fonte 5 V adequada e GND
   comum. No firmware validado: recolhido = 0°; estendido = 90°.
 - Bibliotecas Arduino: ESP32Servo e PubSubClient.
-- Professor: Marcus Vinícius.
-- Equipe: Jalília Medeiros, Elyelda Aviz, Marya Luiza Silva, Anna Dantas e
-  Nicole Reis.
+- Professor: Marcus Vinicius Brito.
+- Equipe:
+  - Anna Raquel Dantas Xavier
+  - Jalilia Medeiros Costa
+  - Elyelda Quadros Aviz
+  - Marya Luiza Silva da Silva
+  - Nicole Reis de Assis
+- Identidade visual: logomarca do IFPA Campus Bragança, reutilizada do projeto original e incluída localmente em `assets/logo-ifpa.png`.
 
 **Segurança do repositório:** dados de Wi-Fi estavam preenchidos no sketch
 público. Esta versão não os inclui. A remoção de um arquivo do commit

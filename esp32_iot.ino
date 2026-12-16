@@ -24,8 +24,8 @@
 #include <ESP32Servo.h>
 
 // ===== WI-FI =====
-const char* WIFI_SSID = "Tork";
-const char* WIFI_PASSWORD = "1234567890";
+const char* WIFI_SSID = "COLOQUE_O_NOME_DO_WIFI";
+const char* WIFI_PASSWORD = "COLOQUE_A_SENHA_DO_WIFI";
 
 // ===== MQTT =====
 const char* MQTT_HOST = "broker.hivemq.com";

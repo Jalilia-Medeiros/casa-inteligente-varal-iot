@@ -24,7 +24,7 @@
 #include <ESP32Servo.h>
 
 // ===== WI-FI =====
-const char* WIFI_SSID = "Iphone";
+const char* WIFI_SSID = "iPhone";
 const char* WIFI_PASSWORD = "@@@@@@@@";
 
 // ===== MQTT =====
